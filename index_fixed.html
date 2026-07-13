@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kejadian Bencana — BPBD Kabupaten Bulukumba Tahun 2021</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy: #10233f;
+    --navy-2: #16304f;
+    --alert: #d64545;
+    --alert-dim: #d6454522;
+    --amber: #e0a239;
+    --teal: #1f8a83;
+    --bg: #eef1f0;
+    --panel: #ffffff;
+    --ink: #10233f;
+    --ink-soft: #5c6b7a;
+    --line: #dbe1e0;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .display{font-family:'Oswald',sans-serif;}
+
+  /* ===== Header ===== */
+  header{
+    background:var(--navy);
+    color:#fff;
+    padding:22px 32px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    border-bottom:4px solid var(--alert);
+  }
+  .brand{display:flex; align-items:center; gap:14px;}
+  .brand-mark{
+    width:44px;height:44px;border-radius:8px;
+    background:var(--alert);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Oswald',sans-serif;font-weight:700;font-size:15px;
+    letter-spacing:0.5px;
+    flex-shrink:0;
+  }
+  .brand h1{
+    font-family:'Oswald',sans-serif;
+    font-weight:600;
+    font-size:20px;
+    margin:0;
+    letter-spacing:0.3px;
+  }
+  .brand p{
+    margin:2px 0 0;
+    font-size:12.5px;
+    color:#aab8c6;
+  }
+  .status-pill{
+    display:flex;align-items:center;gap:8px;
+    background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.15);
+    padding:7px 14px;border-radius:99px;
+    font-size:12px;color:#dbe4ec;
+  }
+  .dot{
+    width:8px;height:8px;border-radius:50%;
+    background:#5fd18a;
+    box-shadow:0 0 0 0 rgba(95,209,138,0.6);
+    animation:pulse 2s infinite;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(95,209,138,0.55);}
+    70%{box-shadow:0 0 0 7px rgba(95,209,138,0);}
+    100%{box-shadow:0 0 0 0 rgba(95,209,138,0);}
+  }
+
+  /* ===== KPI strip ===== */
+  .kpi-strip{
+    display:grid;
+    grid-template-columns:repeat(5, 1fr);
+    gap:1px;
+    background:var(--line);
+    border-bottom:1px solid var(--line);
+  }
+  .kpi{
+    background:var(--panel);
+    padding:18px 22px;
+  }
+  .kpi .label{
+    font-size:11px;text-transform:uppercase;letter-spacing:0.7px;
+    color:var(--ink-soft); font-weight:600;
+  }
+  .kpi .value{
+    font-family:'Oswald',sans-serif;
+    font-size:30px;font-weight:600;
+    margin-top:4px;
+    color:var(--navy);
+  }
+  .kpi .value span{font-size:15px;font-weight:500;color:var(--ink-soft);}
+  .kpi.accent .value{color:var(--alert);}
+
+  /* ===== Layout ===== */
+  .layout{
+    display:grid;
+    grid-template-columns:1.6fr 1fr;
+    gap:16px;
+    padding:16px 32px 32px;
+    max-width:1500px;
+    margin:0 auto;
+  }
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    overflow:hidden;
+  }
+  .panel-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 18px;
+    border-bottom:1px solid var(--line);
+  }
+  .panel-head h2{
+    font-family:'Oswald',sans-serif;
+    font-size:14px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    margin:0;
+    color:var(--navy);
+  }
+  .panel-head .hint{font-size:11px;color:var(--ink-soft);}
+
+  /* ===== Map ===== */
+  #map{height:560px; width:100%;}
+  .legend-box{
+    padding:12px 18px;
+    display:flex; gap:18px; flex-wrap:wrap;
+    border-top:1px solid var(--line);
+    font-size:12px; color:var(--ink-soft);
+  }
+  .legend-item{display:flex;align-items:center;gap:6px;}
+  .legend-swatch{width:11px;height:11px;border-radius:50%;display:inline-block;}
+
+  /* ===== Filters ===== */
+  .filters{
+    padding:14px 18px;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    border-bottom:1px solid var(--line);
+    background:#fafbfa;
+  }
+  select{
+    font-family:'Inter',sans-serif;
+    font-size:12.5px;
+    padding:7px 10px;
+    border-radius:6px;
+    border:1px solid var(--line);
+    background:#fff;
+    color:var(--ink);
+    cursor:pointer;
+  }
+  .reset-btn{
+    font-family:'Inter',sans-serif;
+    font-size:12.5px;
+    padding:7px 12px;
+    border-radius:6px;
+    border:1px solid var(--line);
+    background:#fff;
+    color:var(--ink-soft);
+    cursor:pointer;
+  }
+  .reset-btn:hover{background:#f1f1f1;}
+
+  /* ===== Ranking / gauge list ===== */
+  .rank-list{padding:14px 18px;}
+  .rank-row{
+    display:grid;
+    grid-template-columns:22px 100px 1fr 46px;
+    align-items:center;
+    gap:10px;
+    padding:9px 0;
+    border-bottom:1px solid #f0f2f1;
+    font-size:13px;
+  }
+  .rank-row:last-child{border-bottom:none;}
+  .rank-num{
+    font-family:'IBM Plex Mono',monospace;
+    color:var(--ink-soft);
+    font-size:11px;
+  }
+  .rank-name{font-weight:600; color:var(--navy);}
+  .gauge-track{
+    height:9px;background:#e7ebe9;border-radius:99px;overflow:hidden;
+    position:relative;
+  }
+  .gauge-fill{
+    height:100%;border-radius:99px;
+    background:linear-gradient(90deg, var(--teal), var(--amber) 60%, var(--alert));
+  }
+  .rank-count{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12.5px; text-align:right; color:var(--ink);
+  }
+
+  /* ===== Bar chart (jenis bencana) ===== */
+  .bar-list{padding:16px 18px;}
+  .bar-row{margin-bottom:11px;}
+  .bar-row .bar-top{
+    display:flex;justify-content:space-between;
+    font-size:12.5px; margin-bottom:4px;
+  }
+  .bar-row .bar-top .n{color:var(--ink-soft);}
+  .bar-track{height:8px;background:#e7ebe9;border-radius:99px;overflow:hidden;}
+  .bar-fill{height:100%;border-radius:99px;background:var(--navy-2);}
+
+  /* ===== Timeline ===== */
+  #timeline-wrap{padding:16px 18px 6px;}
+  svg#timeline{width:100%;height:150px;display:block;}
+  .tl-axis text{font-family:'IBM Plex Mono',monospace;font-size:10px;fill:var(--ink-soft);}
+  .tl-bar{fill:var(--navy-2);}
+  .tl-bar:hover{fill:var(--alert);}
+
+  footer{
+    text-align:center;
+    padding:20px;
+    font-size:11.5px;
+    color:var(--ink-soft);
+  }
+
+  .leaflet-popup-content{font-family:'Inter',sans-serif; font-size:13px;}
+  .leaflet-popup-content b{font-family:'Oswald',sans-serif; color:var(--navy);}
+
+  @media (max-width: 980px){
+    .layout{grid-template-columns:1fr;}
+    .kpi-strip{grid-template-columns:repeat(2,1fr);}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-mark">BPBD</div>
+    <div>
+      <h1>Kejadian Bencana</h1>
+      <p>Kabupaten Bulukumba · Periode Tahun 2021</p>
+    </div>
+  </div>
+  <div class="status-pill"><span class="dot"></span> Data Tahun 2021 · 42 entri kejadian tercatat</div>
+</header>
+
+<div class="kpi-strip" id="kpi-strip"></div>
+
+<div class="layout">
+
+  <!-- LEFT COLUMN -->
+  <div style="display:flex; flex-direction:column; gap:16px;">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Peta Sebaran Kejadian</h2>
+        <span class="hint">Klik titik untuk detail kecamatan</span>
+      </div>
+      <div class="filters">
+        <select id="filterJenis"></select>
+        <select id="filterBulan"></select>
+        <button class="reset-btn" id="resetBtn">Atur ulang filter</button>
+      </div>
+      <div id="map"></div>
+      <div class="legend-box">
+        <div class="legend-item"><span class="legend-swatch" style="background:#1f8a83"></span> 1–4 kejadian</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:#e0a239"></span> 5–9 kejadian</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:#d64545"></span> 10+ kejadian</div>
+        <div class="legend-item" style="margin-left:auto;">Ukuran lingkaran = jumlah kejadian</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Tren Kejadian Bulanan</h2>
+        <span class="hint" id="timelineHint">Jan–Des 2021</span>
+      </div>
+      <div id="timeline-wrap"><svg id="timeline"></svg></div>
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div style="display:flex; flex-direction:column; gap:16px;">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Ranking Kecamatan Terdampak</h2>
+        <span class="hint" id="rankHint">10 kecamatan</span>
+      </div>
+      <div class="rank-list" id="rankList"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Jenis Bencana</h2>
+        <span class="hint" id="jenisHint"></span>
+      </div>
+      <div class="bar-list" id="jenisList"></div>
+    </div>
+  </div>
+
+</div>
+
+<footer>Dibangun dari transkrip manual dokumen PDF BPBD Kabupaten Bulukumba periode 2021 (hasil pindai/OCR) · Total KK di rekap resmi BPBD (69) lebih rendah dari total transkrip (139) karena 2 baris (Abrasi &amp; Erosi) mencatat estimasi KK wilayah terdampak, bukan hitungan rumah tangga individual · Koordinat kecamatan bersumber dari Wikipedia &amp; estimasi geografis · File ini mandiri — cukup dibuka di browser, tidak perlu instalasi apa pun.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+const INCIDENT_DATA = [{"no":1,"tanggal":"04/02/2021","jenis":"Angin Kencang","kecamatan":"Ujung Loe","desa":"Desa Garanta","kk":0,"jiwa":0,"meninggal":0,"rumah":1,"fasum":0,"kebun":1,"kendaraan":0,"tanggal_iso":"2021-02-04"},{"no":2,"tanggal":"10/02/2021","jenis":"Angin Kencang","kecamatan":"Bonto Bahari","desa":"Desa Darubiah","kk":0,"jiwa":0,"meninggal":0,"rumah":0,"fasum":1,"kebun":1,"kendaraan":0,"tanggal_iso":"2021-02-10"},{"no":3,"tanggal":"18/02/2021","jenis":"Angin Kencang","kecamatan":"Gantarang","desa":"Dusun Campadidie Desa Dampang","kk":2,"jiwa":0,"meninggal":0,"rumah":2,"fasum":1,"kebun":2,"kendaraan":0,"tanggal_iso":"2021-02-18"},{"no":4,"tanggal":"18/02/2021","jenis":"Angin Kencang","kecamatan":"Rilau Ale","desa":"Dusun Bonto Baju Desa Baji Minasa","kk":0,"jiwa":0,"meninggal":0,"rumah":1,"fasum":0,"kebun":1,"kendaraan":0,"tanggal_iso":"2021-02-18"},{"no":5,"tanggal":"08/03/2021","jenis":"Kebakaran","kecamatan":"Gantarang","desa":"Desa Bonto Masila","kk":0,"jiwa":0,"meninggal":0,"rumah":1,"fasum":0,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-03-08"},{"no":6,"tanggal":"25/03/2021","jenis":"Kebakaran","kecamatan":"Ujung Bulu","desa":"Jl. Ahmad Yani Kel. Caile","kk":1,"jiwa":3,"meninggal":0,"rumah":1,"fasum":0,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-03-25"},{"no":"6b","tanggal":null,"jenis":"Angin Kencang","kecamatan":"Gantarang","desa":"Kapas Kel. Jalanjang","kk":1,"jiwa":1,"meninggal":0,"rumah":1,"fasum":0,"kebun":1,"kendaraan":0,"tanggal_iso":null},{"no":7,"tanggal":"08/07/2021","jenis":"Kebakaran","kecamatan":"Ujung Bulu","desa":"Battupi Kel. Matekko","kk":3,"jiwa":0,"meninggal":0,"rumah":1,"fasum":0,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-07-08"},{"no":"8a","tanggal":"27/08/2021","jenis":"Angin Kencang","kecamatan":"Gantarang","desa":"Jalan Poros BLK MKS","kk":0,"jiwa":0,"meninggal":0,"rumah":0,"fasum":0,"kebun":1,"kendaraan":0,"tanggal_iso":"2021-08-27"},{"no":"8b","tanggal":"27/08/2021","jenis":"Angin Kencang","kecamatan":"Ujung Bulu","desa":"Caile","kk":0,"jiwa":0,"meninggal":0,"rumah":0,"fasum":0,"kebun":1,"kendaraan":0,"tanggal_iso":"2021-08-27"},{"no":"8c","tanggal":"27/08/2021","jenis":"Angin Kencang","kecamatan":"Ujung Bulu","desa":"Batuppi Kel. Matekko","kk":0,"jiwa":0,"meninggal":0,"rumah":0,"fasum":0,"kebun":1,"kendaraan":0,"tanggal_iso":"2021-08-27"},{"no":"8d","tanggal":"27/08/2021","jenis":"Angin Kencang","kecamatan":"Ujung Loe","desa":"Dusun Kailie Desa Manjalling","kk":0,"jiwa":0,"meninggal":0,"rumah":1,"fasum":0,"kebun":1,"kendaraan":0,"tanggal_iso":"2021-08-27"},{"no":9,"tanggal":"27/08/2021","jenis":"Banjir","kecamatan":"Gantarang","desa":"Dusun Mattoanging Desa Padang","kk":0,"jiwa":0,"meninggal":0,"rumah":0,"fasum":1,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-08-27"},{"no":10,"tanggal":"11/09/2021","jenis":"Angin Kencang","kecamatan":"Gantarang","desa":"Desa Palambarae","kk":1,"jiwa":2,"meninggal":0,"rumah":1,"fasum":0,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-09-11"},{"no":11,"tanggal":"12/09/2021","jenis":"Banjir","kecamatan":"Ujung Loe","desa":"Desa Manyampa Dusun Dongi","kk":0,"jiwa":0,"meninggal":0,"rumah":0,"fasum":0,"kebun":1,"kendaraan":0,"tanggal_iso":"2021-09-12"},{"no":12,"tanggal":"17/09/2021","jenis":"Angin Kencang","kecamatan":"Bonto Bahari","desa":"Lahongka Poros Bira","kk":0,"jiwa":0,"meninggal":0,"rumah":0,"fasum":0,"kebun":1,"kendaraan":0,"tanggal_iso":"2021-09-17"},{"no":13,"tanggal":"17/09/2021","jenis":"Longsor","kecamatan":"Kajang","desa":"Dusun Kassi Pute Desa Lolisang","kk":0,"jiwa":0,"meninggal":0,"rumah":0,"fasum":1,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-09-17"},{"no":14,"tanggal":"22/09/2021","jenis":"Angin Kencang","kecamatan":"Ujung Bulu","desa":"Kel. Bentengnge Kp. Nipa","kk":1,"jiwa":0,"meninggal":0,"rumah":1,"fasum":0,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-09-22"},{"no":15,"tanggal":"23/09/2021","jenis":"Angin Kencang","kecamatan":"Ujung Bulu","desa":"Jl. Dato Tiro Kel. Ela-ela","kk":0,"jiwa":0,"meninggal":0,"rumah":0,"fasum":0,"kebun":1,"kendaraan":0,"tanggal_iso":"2021-09-23"},{"no":16,"tanggal":"26/09/2021","jenis":"Kebakaran","kecamatan":"Ujung Loe","desa":"Ling. Batu Lohe Kel. Dannuang","kk":1,"jiwa":8,"meninggal":0,"rumah":1,"fasum":0,"kebun":0,"kendaraan":1,"tanggal_iso":"2021-09-26"},{"no":"16b","tanggal":"27/09/2021","jenis":"Angin Kencang","kecamatan":"Ujung Bulu","desa":"Kel. Bentengnge Kp. Nipa","kk":1,"jiwa":2,"meninggal":0,"rumah":1,"fasum":0,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-09-27"},{"no":17,"tanggal":"01/10/2021","jenis":"Pohon Tumbang","kecamatan":"Ujung Bulu","desa":"Jl. Pahlawan","kk":0,"jiwa":0,"meninggal":0,"rumah":0,"fasum":0,"kebun":1,"kendaraan":0,"tanggal_iso":"2021-10-01"},{"no":18,"tanggal":"03/10/2021","jenis":"Kebakaran","kecamatan":"Kajang","desa":"Dusun Dumpu Desa Sangkala","kk":1,"jiwa":3,"meninggal":0,"rumah":1,"fasum":0,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-10-03"},{"no":19,"tanggal":"03/10/2021","jenis":"Kebakaran","kecamatan":"Herlang","desa":"Dusun Sappang Desa Borong","kk":1,"jiwa":4,"meninggal":0,"rumah":1,"fasum":0,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-10-03"},{"no":20,"tanggal":"08/10/2021","jenis":"Kebakaran","kecamatan":"Gantarang","desa":"Ponre Kel. Matekko","kk":1,"jiwa":10,"meninggal":0,"rumah":1,"fasum":0,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-10-08"},{"no":21,"tanggal":"09/10/2021","jenis":"Kebakaran","kecamatan":"Ujung Bulu","desa":"Lajae (Mall Wisata UIT)","kk":0,"jiwa":0,"meninggal":0,"rumah":0,"fasum":0,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-10-09"},{"no":22,"tanggal":"24/11/2021","jenis":"Angin Kencang","kecamatan":"Kindang","desa":"Desa Garuntungan","kk":3,"jiwa":6,"meninggal":0,"rumah":3,"fasum":0,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-11-24"},{"no":23,"tanggal":"04/12/2021","jenis":"Kebakaran","kecamatan":"Ujung Bulu","desa":"Jl. Sam Ratulangi Kel. Caile","kk":0,"jiwa":0,"meninggal":0,"rumah":1,"fasum":0,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-12-04"},{"no":24,"tanggal":"06/12/2021","jenis":"Pencarian","kecamatan":"Ujung Bulu","desa":"Situ Baru","kk":0,"jiwa":1,"meninggal":0,"rumah":0,"fasum":0,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-12-06"},{"no":25,"tanggal":"06/12/2021","jenis":"Abrasi","kecamatan":"Ujung Bulu","desa":"Gusungnge Kel. Kalumeme","kk":50,"jiwa":0,"meninggal":0,"rumah":0,"fasum":1,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-12-06"},{"no":26,"tanggal":"06/12/2021","jenis":"Kebakaran","kecamatan":"Herlang","desa":"Dusun Bainang Desa Tugondeng","kk":0,"jiwa":0,"meninggal":0,"rumah":1,"fasum":0,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-12-06"},{"no":27,"tanggal":"06/12/2021","jenis":"Erosi","kecamatan":"Ujung Loe","desa":"Ling. Babana Kel. Dannuang","kk":70,"jiwa":0,"meninggal":0,"rumah":0,"fasum":0,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-12-06"},{"no":28,"tanggal":"09/12/2021","jenis":"Pencarian","kecamatan":"Herlang","desa":"Dusun Bonto Lohe Desa Karassing","kk":0,"jiwa":1,"meninggal":0,"rumah":0,"fasum":0,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-12-09"},{"no":29,"tanggal":"11/12/2021","jenis":"Pencarian","kecamatan":"Ujung Bulu","desa":"Pantai Merpati Kel. Bentengnge","kk":0,"jiwa":3,"meninggal":2,"rumah":0,"fasum":0,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-12-11"},{"no":30,"tanggal":"12/12/2021","jenis":"Pencarian","kecamatan":"Kindang","desa":"Dusun Passimbungan Desa Balibo","kk":0,"jiwa":1,"meninggal":0,"rumah":0,"fasum":0,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-12-12"},{"no":31,"tanggal":"14/12/2021","jenis":"Gempa","kecamatan":null,"desa":"Ujung Bulu, Ujung Loe, Bonto Bahari, Herlang, Kajang (dirasakan MMI III)","kk":0,"jiwa":0,"meninggal":0,"rumah":0,"fasum":0,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-12-14"},{"no":32,"tanggal":"21/12/2021","jenis":"Erosi","kecamatan":"Gantarang","desa":"Desa Bonto Raja, Padang, Bontomacinna, Bonto Masila, Kel. Jalanjang","kk":0,"jiwa":0,"meninggal":0,"rumah":0,"fasum":0,"kebun":1,"kendaraan":0,"tanggal_iso":"2021-12-21"},{"no":33,"tanggal":"24/12/2021","jenis":"Angin Kencang","kecamatan":"Gantarang","desa":"Ponci Sekitar Sokko Bampa","kk":1,"jiwa":2,"meninggal":0,"rumah":1,"fasum":0,"kebun":2,"kendaraan":0,"tanggal_iso":"2021-12-24"},{"no":34,"tanggal":"26/12/2021","jenis":"Angin Kencang","kecamatan":"Gantarang","desa":"Desa Polewali","kk":0,"jiwa":0,"meninggal":0,"rumah":0,"fasum":0,"kebun":1,"kendaraan":0,"tanggal_iso":"2021-12-26"},{"no":35,"tanggal":"26/12/2021","jenis":"Angin Kencang","kecamatan":"Ujung Loe","desa":"Dusun Batuloe Desa Seppang","kk":1,"jiwa":2,"meninggal":0,"rumah":1,"fasum":0,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-12-26"},{"no":36,"tanggal":"28/12/2021","jenis":"Angin Kencang","kecamatan":"Gantarang","desa":"BTN Adi San Jaya","kk":0,"jiwa":0,"meninggal":0,"rumah":1,"fasum":0,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-12-28"},{"no":37,"tanggal":"28/12/2021","jenis":"Evakuasi","kecamatan":"Gantarang","desa":"Dusun Bicari Desa Palambarae","kk":0,"jiwa":1,"meninggal":1,"rumah":0,"fasum":0,"kebun":0,"kendaraan":0,"tanggal_iso":"2021-12-28"}];
+</script>
+<script>
+/* ============ Koordinat pusat kecamatan ============ */
+const KOORDINAT = {
+  'Ujung Bulu':   [-5.5561, 120.1994],
+  'Gantarang':    [-5.5662, 120.1622],
+  'Ujung Loe':    [-5.5205, 120.2666],
+  'Bonto Bahari': [-5.5322, 120.3651],
+  'Bonto Tiro':   [-5.4500, 120.4000],
+  'Kajang':       [-5.3331, 120.3643],
+  'Herlang':      [-5.3800, 120.3900],
+  'Kindang':      [-5.3881, 120.0263],
+  'Rilau Ale':    [-5.3763, 120.1642],
+  'Bulukumpa':    [-5.3317, 120.1374],
+};
+
+const BULAN_NAMA = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+
+let activeJenis = 'Semua';
+let activeBulan = 'Semua';
+
+function filteredData(){
+  return INCIDENT_DATA.filter(d=>{
+    if(activeJenis!=='Semua' && d.jenis!==activeJenis) return false;
+    if(activeBulan!=='Semua'){
+      const m = parseInt(d.tanggal_iso.split('-')[1],10);
+      if(m !== parseInt(activeBulan,10)) return false;
+    }
+    return true;
+  });
+}
+
+/* ============ KPI cards ============ */
+function renderKPI(data){
+  const totalKejadian = data.length;
+  const totalJiwa = data.reduce((s,d)=>s+d.jiwa,0);
+  const totalMeninggal = data.reduce((s,d)=>s+d.meninggal,0);
+  const totalRumah = data.reduce((s,d)=>s+d.rumah,0);
+  const kecTerdampak = new Set(data.map(d=>d.kecamatan)).size;
+
+  const kpis = [
+    {label:'Total Kejadian', value:totalKejadian, unit:''},
+    {label:'Jiwa Terdampak', value:totalJiwa.toLocaleString('id-ID'), unit:''},
+    {label:'Rumah Rusak/Terendam', value:totalRumah.toLocaleString('id-ID'), unit:'unit'},
+    {label:'Kecamatan Terdampak', value:kecTerdampak, unit:'/ 10'},
+    {label:'Korban Meninggal', value:totalMeninggal, unit:'jiwa', accent:true},
+  ];
+  document.getElementById('kpi-strip').innerHTML = kpis.map(k=>`
+    <div class="kpi ${k.accent?'accent':''}">
+      <div class="label">${k.label}</div>
+      <div class="value">${k.value} <span>${k.unit}</span></div>
+    </div>
+  `).join('');
+}
+
+/* ============ Map ============ */
+let map, markerLayer;
+function initMap(){
+  map = L.map('map', {scrollWheelZoom:false}).setView([-5.43, 120.20], 10);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution:'&copy; OpenStreetMap contributors',
+    maxZoom:16,
+  }).addTo(map);
+  markerLayer = L.layerGroup().addTo(map);
+}
+
+function renderMap(data){
+  markerLayer.clearLayers();
+  const byKec = {};
+  data.forEach(d=>{
+    byKec[d.kecamatan] = byKec[d.kecamatan] || {total:0, jenis:{}, jiwa:0};
+    byKec[d.kecamatan].total++;
+    byKec[d.kecamatan].jiwa += d.jiwa;
+    byKec[d.kecamatan].jenis[d.jenis] = (byKec[d.kecamatan].jenis[d.jenis]||0)+1;
+  });
+
+  Object.entries(byKec).forEach(([kec, info])=>{
+    const coord = KOORDINAT[kec];
+    if(!coord) return;
+    const color = info.total>=10 ? '#d64545' : (info.total>=5 ? '#e0a239' : '#1f8a83');
+    const radius = 9 + info.total*2.4;
+    const jenisTop = Object.entries(info.jenis).sort((a,b)=>b[1]-a[1])[0][0];
+
+    const marker = L.circleMarker(coord, {
+      radius, color, weight:1.5, fillColor:color, fillOpacity:0.55,
+    }).addTo(markerLayer);
+
+    marker.bindPopup(`
+      <b>Kecamatan ${kec}</b><br>
+      Total kejadian: ${info.total}<br>
+      Jiwa terdampak: ${info.jiwa.toLocaleString('id-ID')}<br>
+      Jenis terbanyak: ${jenisTop}
+    `);
+    marker.bindTooltip(`${kec}: ${info.total} kejadian`);
+  });
+}
+
+/* ============ Ranking list (gauge) ============ */
+function renderRanking(data){
+  const byKec = {};
+  data.forEach(d=>{ byKec[d.kecamatan] = (byKec[d.kecamatan]||0)+1; });
+  const arr = Object.entries(byKec).sort((a,b)=>b[1]-a[1]);
+  const max = arr.length ? arr[0][1] : 1;
+
+  document.getElementById('rankHint').textContent = arr.length + ' kecamatan';
+  document.getElementById('rankList').innerHTML = arr.map(([kec,count], i)=>`
+    <div class="rank-row">
+      <div class="rank-num">${String(i+1).padStart(2,'0')}</div>
+      <div class="rank-name">${kec}</div>
+      <div class="gauge-track"><div class="gauge-fill" style="width:${(count/max*100).toFixed(0)}%"></div></div>
+      <div class="rank-count">${count}</div>
+    </div>
+  `).join('') || '<p style="color:#5c6b7a;font-size:13px;">Tidak ada data untuk filter ini.</p>';
+}
+
+/* ============ Jenis bencana bar list ============ */
+function renderJenis(data){
+  const byJenis = {};
+  data.forEach(d=>{ byJenis[d.jenis] = (byJenis[d.jenis]||0)+1; });
+  const arr = Object.entries(byJenis).sort((a,b)=>b[1]-a[1]);
+  const max = arr.length ? arr[0][1] : 1;
+
+  document.getElementById('jenisHint').textContent = arr.length + ' jenis';
+  document.getElementById('jenisList').innerHTML = arr.map(([jenis,count])=>`
+    <div class="bar-row">
+      <div class="bar-top"><span>${jenis}</span><span class="n mono">${count}</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(count/max*100).toFixed(0)}%"></div></div>
+    </div>
+  `).join('') || '<p style="color:#5c6b7a;font-size:13px;">Tidak ada data untuk filter ini.</p>';
+}
+
+/* ============ Timeline (SVG bar chart) ============ */
+function renderTimeline(data){
+  const counts = new Array(12).fill(0); // Jan-Des 2021
+  data.forEach(d=>{
+    if(!d.tanggal_iso) return; // lewati data tanpa tanggal (mis. hasil OCR yang tanggalnya tidak terbaca)
+    const m = parseInt(d.tanggal_iso.split('-')[1],10);
+    if(m>=1 && m<=12) counts[m-1]++;
+  });
+  const max = Math.max(...counts, 1);
+  const svg = document.getElementById('timeline');
+  const W = svg.clientWidth || 600, H = 150;
+  const padL = 28, padB = 22, padT = 10;
+  const chartW = W - padL - 10, chartH = H - padB - padT;
+  const barW = chartW / counts.length * 0.6;
+  const gap = chartW / counts.length;
+
+  let bars = '';
+  counts.forEach((c,i)=>{
+    const h = (c/max) * chartH;
+    const x = padL + i*gap + (gap-barW)/2;
+    const y = padT + chartH - h;
+    bars += `<rect class="tl-bar" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="2"><title>Dasbor Kejadian Bencana — BPBD Kabupaten Bulukumba 2021</title></rect>`;
+    bars += `<text x="${(x+barW/2).toFixed(1)}" y="${(padT+chartH+14)}" text-anchor="middle" class="mono" font-size="10" fill="#5c6b7a">${BULAN_NAMA[i]}</text>`;
+    if(c>0) bars += `<text x="${(x+barW/2).toFixed(1)}" y="${(y-4).toFixed(1)}" text-anchor="middle" class="mono" font-size="10" fill="#10233f">${c}</text>`;
+  });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = bars;
+}
+
+/* ============ Filters setup ============ */
+function setupFilters(){
+  const jenisSet = ['Semua', ...new Set(INCIDENT_DATA.map(d=>d.jenis))].sort((a,b)=> a==='Semua'?-1:b==='Semua'?1:a.localeCompare(b));
+  const selJenis = document.getElementById('filterJenis');
+  selJenis.innerHTML = jenisSet.map(j=>`<option value="${j}">${j==='Semua'?'Semua jenis bencana':j}</option>`).join('');
+
+  const selBulan = document.getElementById('filterBulan');
+  const bulanOptions = ['Semua', ...Array.from({length:12},(_,i)=>String(i+1))];
+  selBulan.innerHTML = bulanOptions.map(b=>`<option value="${b}">${b==='Semua'?'Semua bulan':BULAN_NAMA[parseInt(b,10)-1]+' 2021'}</option>`).join('');
+
+  selJenis.addEventListener('change', e=>{ activeJenis = e.target.value; renderAll(); });
+  selBulan.addEventListener('change', e=>{ activeBulan = e.target.value; renderAll(); });
+  document.getElementById('resetBtn').addEventListener('click', ()=>{
+    activeJenis='Semua'; activeBulan='Semua';
+    selJenis.value='Semua'; selBulan.value='Semua';
+    renderAll();
+  });
+}
+
+function renderAll(){
+  const data = filteredData();
+  renderKPI(data);
+  renderMap(data);
+  renderRanking(data);
+  renderJenis(data);
+  renderTimeline(data);
+}
+
+initMap();
+setupFilters();
+renderAll();
+window.addEventListener('resize', ()=>renderTimeline(filteredData()));
+</script>
+</body>
+</html>
